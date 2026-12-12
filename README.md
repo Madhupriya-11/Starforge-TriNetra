@@ -34,4 +34,4 @@ Crowd-Verified Farmer Reply Loop (Reply 1 / 2) ──► Dynamic Village Risk Up
 ## Honest Scope & Limitations
 - **Village-Level Screening:** Uses 500 m agricultural buffers around 7 Mandya taluk centers to flag early microclimate risk and prompt field scouting—not a single-plant clinical diagnosis.
 - **2G Delivery Prototype:** Uses pre-generated offline `gTTS` IVR voice files (`audio/`) and a simulated 2G phone interface; production deployment connects to a TRAI DLT-registered Exotel/Twilio gateway (~₹0.15/SMS via FPOs and KVKs).
--
+
