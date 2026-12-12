@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 # ------------------------------------------------------------------ settings
-EE_PROJECT = os.environ.get("EE_PROJECT", "YOUR-PROJECT-ID")   # your Google Cloud project ID
+EE_PROJECT = os.environ.get("EE_PROJECT", "our-hackathon-project-1")   # your Google Cloud project ID
 
 # Approximate taluk-town coordinates. Move each point into farmland before the final run.
 VILLAGES = {
@@ -27,7 +27,7 @@ VILLAGES = {
     "Malavalli":     (12.377264, 77.051023),
     "Srirangapatna": (12.404272, 76.700419),
     "Pandavapura":   (12.494589, 76.668959),
-    "K R Pete":      (13.237391, 75.763223),
+    "K R Pete":      (12.6600, 76.4900),
     "Nagamangala":   (12.823406, 76.761098),
 }
 BUFFER_M = 500                  # average over a 500 m circle around each point
