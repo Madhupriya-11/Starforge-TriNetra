@@ -104,7 +104,10 @@ with tab_alert:
         st.subheader(f"{village}: {STATUS_LABEL[row['Status']]}")
         st.write("**Why we flagged it:**", row["Why"])
         st.write("**Message the farmer receives:**")
-        st.success(MESSAGES[row["Status"]][lang])
+        if row["Status"] in MESSAGES:
+            st.success(MESSAGES[row["Status"]][lang])
+        else:
+            st.info("No active stress alert needed — crop conditions are within normal or watch range.")
         st.caption("Possible risk at village level, not a confirmed diagnosis. Please check the field.")
         if st.button("Send alert (simulated)"):
             st.session_state.sent.add(village)
@@ -139,11 +142,15 @@ with tab_phone:
             unsafe_allow_html=True)
 
         st.write("**Automated IVR Voice Call (for non-literate farmers):**")
-        try:
-            audio_bytes = make_voice_audio(msg, LANG_CODES[plang])
-            st.audio(audio_bytes, format="audio/mp3")
-        except Exception:
-            st.caption("Voice audio requires an active internet connection.")
+        local_audio = f"audio/{status}_{plang}.mp3"
+        if os.path.exists(local_audio):
+            st.audio(local_audio, format="audio/mp3")
+        else:
+            try:
+                audio_bytes = make_voice_audio(msg, LANG_CODES[plang])
+                st.audio(audio_bytes, format="audio/mp3")
+            except Exception:
+                st.caption("Voice audio requires an active internet connection.")
 
         l1, l2 = REPLY_LABELS[plang]
         c1, c2 = st.columns(2)
