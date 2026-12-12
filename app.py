@@ -59,7 +59,21 @@ if "replies" not in st.session_state:
     st.session_state.replies = {}
 if "sent" not in st.session_state:
     st.session_state.sent = set()
+with st.sidebar:
+    st.subheader("What-If Simulator")
+    sim_mode = st.checkbox("Simulate satellite values (demo mode)", value=False)
+    if sim_mode:
+        st.caption("Simulation for live demonstration")
+        sim_village = st.selectbox("Target village", data["name"].tolist())
+        sim_ndvi = st.slider("Greenness anomaly (NDVI_z)", -3.5, 1.0, -2.4, 0.1)
+        sim_ndmi = st.slider("Moisture anomaly (NDMI_z)", -3.5, 1.0, -0.3, 0.1)
+        sim_stage = st.selectbox("Crop stage", ["Vulnerable stage (May)", "Current stage (Nov)"])
 
+        mask = data["name"] == sim_village
+        data.loc[mask, "NDVI_z"] = sim_ndvi
+        data.loc[mask, "NDMI_z"] = sim_ndmi
+        if "window_start" in data.columns:
+            data.loc[mask, "window_start"] = "2026-05-15" if "May" in sim_stage else "2026-11-30"
 table = build_table(data, st.session_state.replies)
 
 st.title("Village Crop Alert - prototype")
@@ -80,7 +94,7 @@ with tab_map:
                      hide_index=True, width="stretch")
 
 with tab_alert:
-    flagged = table[table["Status"].isin(["pest", "water"])]["Village"].tolist()
+    flagged = table["Village"].tolist()
     if not flagged:
         st.info("No village needs an alert right now.")
     else:
