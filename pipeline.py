@@ -36,7 +36,7 @@ FULL_BASELINE = list(range(2019, 2026))
 START_MONTH, START_DAY = 10, 1  # season start; change to match the chosen crop
 WINDOW_DAYS = 12                # equals the Sentinel-1 repeat cycle
 FULL_WINDOWS = 6
-METRICS = ["NDVI", "NDMI", "VV", "rain_mm"]
+METRICS = ["NDVI", "NDMI", "VV", "rain_mm", "temp_c", "rh_pct"]
 DATA_DIR = "data"
 
 
@@ -66,6 +66,17 @@ def s2_indices(img):
     return ndvi.addBands(ndmi).updateMask(clear)
 
 
+def era5_weather(img):
+    """Convert ERA5-Land daily air & dewpoint temperature (K) to temp_c (C) and rh_pct (%)."""
+    t_c = img.select("temperature_2m").subtract(273.15).rename("temp_c")
+    td_c = img.select("dewpoint_temperature_2m").subtract(273.15)
+    # Magnus-Tetens saturation vapor pressure formula for relative humidity (%)
+    es = t_c.expression("6.112 * exp((17.67 * T) / (T + 243.5))", {"T": t_c})
+    e = td_c.expression("6.112 * exp((17.67 * Td) / (Td + 243.5))", {"Td": td_c})
+    rh = e.divide(es).multiply(100.0).clamp(0, 100).rename("rh_pct")
+    return t_c.addBands(rh)
+
+
 def safe_reduce(collection, names, reducer):
     """Reduce a collection to one image; return a masked placeholder if it is empty."""
     placeholder = (ee.Image.constant([0] * len(names)).rename(names)
@@ -89,10 +100,13 @@ def window_features(villages_fc, year, k):
           .select("VV"))
     rain = (ee.ImageCollection("UCSB-CHG/CHIRPS/DAILY")
             .filterDate(start, end).select("precipitation"))
+    era5 = (ee.ImageCollection("ECMWF/ERA5_LAND/DAILY_AGGR")
+            .filterDate(start, end).map(era5_weather))
 
     img = (safe_reduce(s2, ["NDVI", "NDMI"], ee.Reducer.median())
            .addBands(safe_reduce(s1, ["VV"], ee.Reducer.mean()))
-           .addBands(safe_reduce(rain, ["rain_mm"], ee.Reducer.sum())))
+           .addBands(safe_reduce(rain, ["rain_mm"], ee.Reducer.sum()))
+           .addBands(safe_reduce(era5, ["temp_c", "rh_pct"], ee.Reducer.mean())))
 
     fc = img.reduceRegions(collection=villages_fc, reducer=ee.Reducer.mean(), scale=20)
     return fc.map(lambda f: f.set({"year": year, "k": k,
@@ -134,7 +148,7 @@ def compute_anomalies(df, baseline_years, current_year):
 
 def latest_per_village(anoms):
     df = anoms.sort_values(["name", "k"]).copy()
-    for col in ["rain_mm", "rain_mm_z"]:
+    for col in ["rain_mm", "rain_mm_z", "temp_c", "temp_c_z", "rh_pct", "rh_pct_z"]:
         if col in df.columns:
             df[col] = df.groupby("name")[col].ffill()
     valid = df.dropna(subset=["NDVI"])
@@ -162,7 +176,7 @@ def main():
     anoms.to_csv(f"{DATA_DIR}/village_anomalies.csv", index=False)
     latest.to_csv(f"{DATA_DIR}/village_latest.csv", index=False)
 
-    print(latest[["name", "window_start", "NDVI", "NDVI_z", "NDMI_z", "VV_z"]].round(2))
+    print(latest[["name", "window_start", "NDVI", "NDVI_z", "temp_c", "rh_pct"]].round(2))
     print(f"\nSaved 3 files in ./{DATA_DIR}/")
 
 
