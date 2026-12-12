@@ -4,7 +4,7 @@
 Early village-level screening for water stress and pest risk across Mandya district, Karnataka, delivered to smallholder farmers via 2G SMS and automated local-language IVR voice calls.
 
 ## System Architecture
-'''
+```
 Sentinel-1 (SAR) + Sentinel-2 (NDVI/NDMI) + CHIRPS Rainfall (Google Earth Engine)
         │
         ▼
@@ -18,7 +18,7 @@ Streamlit Decision Dashboard & What-If Simulator (app.py)
         │
         ▼
 Crowd-Verified Farmer Reply Loop (Reply 1 / 2) ──► Dynamic Village Risk Update
-'''
+```
 ## Target Crop & Pest Rules (`risk.py`)
 - **Target Crops:** Paddy & Sugarcane (Mandya irrigated belt)
 - **Target Pests:** Early Shoot Borer / Stem Borer & Leaf Folder
