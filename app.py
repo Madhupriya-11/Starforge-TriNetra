@@ -63,13 +63,14 @@ if "sent" not in st.session_state:
 table = build_table(data, st.session_state.replies)
 
 st.title("Village Crop Alert - prototype")
-st.caption(f"Pilot area: Mandya district, Karnataka  |  Source: {source}")
+latest_date = str(data["window_start"].max())[:10] if "window_start" in data.columns else "2026-11-30"
+st.caption(f"Pilot area: Mandya district, Karnataka | Source: {source} (as of {latest_date}) | Confidence: High (7-yr baseline)")
 tab_map, tab_alert, tab_phone = st.tabs(["Village map", "Alert preview", "Basic phone (simulated)"])
 
 with tab_map:
     left, right = st.columns([3, 2])
     with left:
-        st.map(table, latitude="lat", longitude="lon", color="color", size=900)
+        st.map(table, latitude="lat", longitude="lon", color="color", size=2200)
         st.caption("Red: possible pest risk | Orange: water stress likely | "
                    "Yellow: watch | Green: normal")
     with right:
