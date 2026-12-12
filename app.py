@@ -17,6 +17,8 @@ st.set_page_config(page_title="Village Crop Alert", layout="wide")
 
 DATA_FILE = "data/village_latest.csv"
 ANOMALIES_FILE = "data/village_anomalies.csv"
+LANGUAGES = ["Kannada", "English", "Hindi", "Telugu"]
+LANG_CODES = {"Kannada": "kn", "English": "en", "Hindi": "hi", "Telugu": "te"}
 
 DEMO = pd.DataFrame([
     ("Mandya",        12.5218, 76.8951, -0.3,  0.1),
@@ -82,7 +84,7 @@ with tab_alert:
         st.info("No village needs an alert right now.")
     else:
         village = st.selectbox("Village", flagged)
-        lang = st.radio("Language", ["Kannada", "English"], horizontal=True)
+        lang = st.radio("Language", LANGUAGES, horizontal=True)
         row = table[table["Village"] == village].iloc[0]
         st.subheader(f"{village}: {STATUS_LABEL[row['Status']]}")
         st.write("**Why we flagged it:**", row["Why"])
@@ -108,7 +110,7 @@ with tab_phone:
         st.info("Send an alert from the 'Alert preview' tab first.")
     else:
         pv = st.selectbox("Farmer's village", sent, key="pv")
-        plang = st.radio("Phone language", ["Kannada", "English"], horizontal=True, key="pl")
+        plang = st.radio("Phone language", LANGUAGES, horizontal=True, key="pl")
         status = table[table["Village"] == pv].iloc[0]["Status"]
         msg = MESSAGES[status][plang] if status in MESSAGES else MESSAGES["pest"][plang]
         st.markdown(
@@ -123,8 +125,7 @@ with tab_phone:
 
         st.write("**Automated IVR Voice Call (for non-literate farmers):**")
         try:
-            lang_code = "kn" if plang == "Kannada" else "en"
-            audio_bytes = make_voice_audio(msg, lang_code)
+            audio_bytes = make_voice_audio(msg, LANG_CODES[plang])
             st.audio(audio_bytes, format="audio/mp3")
         except Exception:
             st.caption("Voice audio requires an active internet connection.")

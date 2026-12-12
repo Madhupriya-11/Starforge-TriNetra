@@ -18,23 +18,35 @@ STATUS_LABEL = {"pest": "Possible pest risk", "water": "Water stress likely",
                 "watch": "Watch", "normal": "Normal"}
 STATUS_COLOR = {"pest": "#d62728", "water": "#ff7f0e", "watch": "#e6c200", "normal": "#2ca02c"}
 
-# Kannada text must be checked by a fluent speaker (a teammate, since outside helpers
-# are not allowed at the venue).
 MESSAGES = {
     "pest": {
         "English": ("Possible pest risk in your village. Please check the underside of crop "
                     "leaves. Reply 1 if you see pests, 2 if not."),
         "Kannada": ("ನಿಮ್ಮ ಹಳ್ಳಿಯಲ್ಲಿ ಕೀಟಬಾಧೆಯ ಸಾಧ್ಯತೆ ಇದೆ. ದಯವಿಟ್ಟು ಎಲೆಗಳ ಕೆಳಭಾಗವನ್ನು ಪರಿಶೀಲಿಸಿ. "
                     "ಕೀಟ ಕಂಡರೆ 1, ಇಲ್ಲದಿದ್ದರೆ 2 ಎಂದು ಉತ್ತರಿಸಿ."),
+        "Hindi": ("आपके गाँव में कीट लगने की संभावना है। कृपया फसल के पत्तों के निचले हिस्से की जाँच करें। "
+                  "यदि कीट दिखें तो 1, नहीं तो 2 लिखकर जवाब दें।"),
+        "Telugu": ("మీ గ్రామంలో పంటకు పురుగుల బెడద వచ్చే అవకాశం ఉంది. దయచేసి ఆకుల అడుగు భాగాన్ని "
+                   "పరిశీలించండి. పురుగులు కనిపిస్తే 1 అని, లేకపోతే 2 అని సమాధానం పంపండి."),
     },
     "water": {
         "English": ("Signs of water stress in your village. Please check soil moisture and "
                     "irrigate if needed. Reply 1 if the field is dry, 2 if not."),
         "Kannada": ("ನಿಮ್ಮ ಹಳ್ಳಿಯಲ್ಲಿ ಬೆಳೆಗೆ ನೀರಿನ ಕೊರತೆಯ ಲಕ್ಷಣಗಳಿವೆ. ಮಣ್ಣಿನ ತೇವಾಂಶ ಪರಿಶೀಲಿಸಿ ಮತ್ತು "
                     "ಅಗತ್ಯವಿದ್ದರೆ ನೀರಾವರಿ ಮಾಡಿ. ಹೊಲ ಒಣಗಿದ್ದರೆ 1, ಇಲ್ಲದಿದ್ದರೆ 2 ಎಂದು ಉತ್ತರಿಸಿ."),
+        "Hindi": ("आपके गाँव में फसल में पानी की कमी के संकेत हैं। कृपया मिट्टी की नमी की जाँच करें और "
+                  "आवश्यकता हो तो सिंचाई करें। यदि खेत सूखा है तो 1, नहीं तो 2 लिखकर जवाब दें।"),
+        "Telugu": ("మీ గ్రామంలో పంటకు నీటి కొరత లక్షణాలు కనిపిస్తున్నాయి. దయచేసి నేల తేమను "
+                   "పరిశీలించి అవసరమైతే నీరు పెట్టండి. పొలం ఎండిపోయి ఉంటే 1 అని, లేకపోతే 2 అని పంపండి."),
     },
 }
-REPLY_LABELS = {"English": ("Reply 1", "Reply 2"), "Kannada": ("ಉತ್ತರ 1", "ಉತ್ತರ 2")}
+
+REPLY_LABELS = {
+    "English": ("Reply 1", "Reply 2"),
+    "Kannada": ("ಉತ್ತರ 1", "ಉತ್ತರ 2"),
+    "Hindi": ("उत्तर 1", "उत्तर 2"),
+    "Telugu": ("సమాధానం 1", "సమాధానం 2"),
+}
 
 
 # ---------------------------------------------------------------------- rules
