@@ -133,8 +133,12 @@ def compute_anomalies(df, baseline_years, current_year):
 
 
 def latest_per_village(anoms):
-    valid = anoms.dropna(subset=["NDVI"])
-    return valid.sort_values("k").groupby("name").tail(1).reset_index(drop=True)
+    df = anoms.sort_values(["name", "k"]).copy()
+    for col in ["rain_mm", "rain_mm_z"]:
+        if col in df.columns:
+            df[col] = df.groupby("name")[col].ffill()
+    valid = df.dropna(subset=["NDVI"])
+    return valid.sort_values("k").groupby("name").tail(1)
 
 
 # ----------------------------------------------------------------------- main
