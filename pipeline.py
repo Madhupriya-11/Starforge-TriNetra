@@ -22,13 +22,13 @@ EE_PROJECT = os.environ.get("EE_PROJECT", "YOUR-PROJECT-ID")   # your Google Clo
 
 # Approximate taluk-town coordinates. Move each point into farmland before the final run.
 VILLAGES = {
-    "Mandya":        (12.5218, 76.8951),
-    "Maddur":        (12.5846, 77.0450),
-    "Malavalli":     (12.3860, 77.0610),
-    "Srirangapatna": (12.4180, 76.6930),
-    "Pandavapura":   (12.4930, 76.6700),
-    "K R Pete":      (12.6560, 76.4890),
-    "Nagamangala":   (12.8200, 76.7500),
+    "Mandya":        (12.539272, 76.913129),
+    "Maddur":        (12.581051, 77.057933),
+    "Malavalli":     (12.377264, 77.051023),
+    "Srirangapatna": (12.404272, 76.700419),
+    "Pandavapura":   (12.494589, 76.668959),
+    "K R Pete":      (13.237391, 75.763223),
+    "Nagamangala":   (12.823406, 76.761098),
 }
 BUFFER_M = 500                  # average over a 500 m circle around each point
 CURRENT_YEAR = 2026
