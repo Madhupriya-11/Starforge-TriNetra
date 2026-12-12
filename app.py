@@ -1,0 +1,109 @@
+"""
+app.py  -  Streamlit demo: village map, alert preview, simulated basic phone   (Person 3)
+
+Run:  streamlit run app.py
+Reads data/village_latest.csv (made by pipeline.py). If it is missing, demo numbers are used
+so you can keep building the interface while the data pipeline is still running.
+"""
+import os
+
+import pandas as pd
+import streamlit as st
+
+from risk import MESSAGES, REPLY_LABELS, STATUS_LABEL, build_table
+
+st.set_page_config(page_title="Village Crop Alert", layout="wide")
+
+DATA_FILE = "data/village_latest.csv"
+DEMO = pd.DataFrame([
+    ("Mandya",        12.5218, 76.8951, -0.3,  0.1),
+    ("Maddur",        12.5846, 77.0450, -2.1,  0.4),
+    ("Malavalli",     12.3860, 77.0610, -1.9, -1.6),
+    ("Srirangapatna", 12.4180, 76.6930,  0.2,  0.3),
+    ("Pandavapura",   12.4930, 76.6700, -1.2,  0.0),
+], columns=["name", "lat", "lon", "NDVI_z", "NDMI_z"])
+
+
+@st.cache_data
+def load():
+    if os.path.exists(DATA_FILE):
+        return pd.read_csv(DATA_FILE), "Real satellite data"
+    return DEMO.copy(), "DEMO data (data/village_latest.csv not found)"
+
+
+data, source = load()
+
+if "replies" not in st.session_state:
+    st.session_state.replies = {}
+if "sent" not in st.session_state:
+    st.session_state.sent = set()
+
+table = build_table(data, st.session_state.replies)
+
+st.title("Village Crop Alert - prototype")
+st.caption(f"Pilot area: Mandya district, Karnataka  |  Source: {source}")
+tab_map, tab_alert, tab_phone = st.tabs(["Village map", "Alert preview", "Basic phone (simulated)"])
+
+with tab_map:
+    left, right = st.columns([3, 2])
+    with left:
+        st.map(table, latitude="lat", longitude="lon", color="color", size=900)
+        st.caption("Red: possible pest risk | Orange: water stress likely | "
+                   "Yellow: watch | Green: normal")
+    with right:
+        view = table[["Village", "Status", "Risk score", "Replies (1/2)"]].copy()
+        view["Status"] = view["Status"].map(STATUS_LABEL)
+        st.dataframe(view.sort_values("Risk score", ascending=False),
+                     hide_index=True, use_container_width=True)
+
+with tab_alert:
+    flagged = table[table["Status"].isin(["pest", "water"])]["Village"].tolist()
+    if not flagged:
+        st.info("No village needs an alert right now.")
+    else:
+        village = st.selectbox("Village", flagged)
+        lang = st.radio("Language", ["Kannada", "English"], horizontal=True)
+        row = table[table["Village"] == village].iloc[0]
+        st.subheader(f"{village}: {STATUS_LABEL[row['Status']]}")
+        st.write("**Why we flagged it:**", row["Why"])
+        st.write("**Message the farmer receives:**")
+        st.success(MESSAGES[row["Status"]][lang])
+        st.caption("Possible risk at village level, not a confirmed diagnosis. Please check the field.")
+        if st.button("Send alert (simulated)"):
+            st.session_state.sent.add(village)
+            st.toast(f"Alert sent to farmers in {village}")
+
+with tab_phone:
+    sent = sorted(st.session_state.sent)
+    if not sent:
+        st.info("Send an alert from the 'Alert preview' tab first.")
+    else:
+        pv = st.selectbox("Farmer's village", sent, key="pv")
+        plang = st.radio("Phone language", ["Kannada", "English"], horizontal=True, key="pl")
+        status = table[table["Village"] == pv].iloc[0]["Status"]
+        msg = MESSAGES[status][plang] if status in MESSAGES else MESSAGES["pest"][plang]
+        st.markdown(
+            f"""<div style="max-width:320px;margin:auto;border:6px solid #222;border-radius:28px;
+            padding:18px;background:#f4f4f4;color:#111;">
+            <div style="text-align:center;font-size:12px;color:#666;">SMS</div>
+            <div style="background:#dff0d8;border-radius:12px;padding:12px;margin-top:10px;
+            font-size:15px;line-height:1.4;">{msg}</div>
+            <div style="text-align:center;font-size:11px;color:#888;margin-top:8px;">
+            no internet or app needed</div></div>""",
+            unsafe_allow_html=True)
+        l1, l2 = REPLY_LABELS[plang]
+        c1, c2 = st.columns(2)
+        if c1.button(l1, use_container_width=True):
+            st.session_state.replies.setdefault(pv, []).append("1")
+            st.rerun()
+        if c2.button(l2, use_container_width=True):
+            st.session_state.replies.setdefault(pv, []).append("2")
+            st.rerun()
+        votes = st.session_state.replies.get(pv, [])
+        st.caption(f"Replies from {pv}: {votes.count('1')} said 1, {votes.count('2')} said 2. "
+                   "See the Village map tab for the updated risk.")
+
+if st.sidebar.button("Reset replies and alerts"):
+    st.session_state.replies = {}
+    st.session_state.sent = set()
+    st.rerun()
