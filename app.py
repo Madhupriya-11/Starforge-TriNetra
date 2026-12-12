@@ -1,12 +1,13 @@
 """
-app.py  -  Streamlit demo: village map, alert preview, simulated basic phone   (Person 3)
+app.py  -  Streamlit demo: village map, alert preview, simulated basic phone (Person 3)
 
 Run:  streamlit run app.py
-Reads data/village_latest.csv (made by pipeline.py). If it is missing, demo numbers are used
-so you can keep building the interface while the data pipeline is still running.
+Reads data/village_latest.csv and data/village_anomalies.csv (made by pipeline.py).
 """
+from io import BytesIO
 import os
 
+from gtts import gTTS
 import pandas as pd
 import streamlit as st
 
@@ -15,6 +16,8 @@ from risk import MESSAGES, REPLY_LABELS, STATUS_LABEL, build_table
 st.set_page_config(page_title="Village Crop Alert", layout="wide")
 
 DATA_FILE = "data/village_latest.csv"
+ANOMALIES_FILE = "data/village_anomalies.csv"
+
 DEMO = pd.DataFrame([
     ("Mandya",        12.5218, 76.8951, -0.3,  0.1),
     ("Maddur",        12.5846, 77.0450, -2.1,  0.4),
@@ -31,7 +34,24 @@ def load():
     return DEMO.copy(), "DEMO data (data/village_latest.csv not found)"
 
 
+@st.cache_data
+def load_history():
+    if os.path.exists(ANOMALIES_FILE):
+        return pd.read_csv(ANOMALIES_FILE)
+    return pd.DataFrame()
+
+
+@st.cache_data
+def make_voice_audio(text, lang_code):
+    tts = gTTS(text=text, lang=lang_code)
+    buf = BytesIO()
+    tts.write_to_fp(buf)
+    buf.seek(0)
+    return buf.read()
+
+
 data, source = load()
+history_df = load_history()
 
 if "replies" not in st.session_state:
     st.session_state.replies = {}
@@ -54,7 +74,7 @@ with tab_map:
         view = table[["Village", "Status", "Risk score", "Replies (1/2)"]].copy()
         view["Status"] = view["Status"].map(STATUS_LABEL)
         st.dataframe(view.sort_values("Risk score", ascending=False),
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
 
 with tab_alert:
     flagged = table[table["Status"].isin(["pest", "water"])]["Village"].tolist()
@@ -73,6 +93,15 @@ with tab_alert:
             st.session_state.sent.add(village)
             st.toast(f"Alert sent to farmers in {village}")
 
+        if not history_df.empty and "name" in history_df.columns:
+            vhist = history_df[history_df["name"] == village].sort_values("window_start")
+            chart_cols = [c for c in ["NDVI_z", "NDMI_z", "rain_mm_z"] if c in vhist.columns]
+            if not vhist.empty and chart_cols:
+                st.divider()
+                st.write(f"**2026 Crop & Rainfall Anomaly Trend ({village})**")
+                st.caption("Values below -1.0 show a drop compared to the 2019–2025 normal baseline.")
+                st.line_chart(vhist.set_index("window_start")[chart_cols])
+
 with tab_phone:
     sent = sorted(st.session_state.sent)
     if not sent:
@@ -83,7 +112,7 @@ with tab_phone:
         status = table[table["Village"] == pv].iloc[0]["Status"]
         msg = MESSAGES[status][plang] if status in MESSAGES else MESSAGES["pest"][plang]
         st.markdown(
-            f"""<div style="max-width:320px;margin:auto;border:6px solid #222;border-radius:28px;
+            f"""<div style="max-width:320px;margin:auto;border:6px solid #222;border-radius:24px;
             padding:18px;background:#f4f4f4;color:#111;">
             <div style="text-align:center;font-size:12px;color:#666;">SMS</div>
             <div style="background:#dff0d8;border-radius:12px;padding:12px;margin-top:10px;
@@ -91,12 +120,21 @@ with tab_phone:
             <div style="text-align:center;font-size:11px;color:#888;margin-top:8px;">
             no internet or app needed</div></div>""",
             unsafe_allow_html=True)
+
+        st.write("**Automated IVR Voice Call (for non-literate farmers):**")
+        try:
+            lang_code = "kn" if plang == "Kannada" else "en"
+            audio_bytes = make_voice_audio(msg, lang_code)
+            st.audio(audio_bytes, format="audio/mp3")
+        except Exception:
+            st.caption("Voice audio requires an active internet connection.")
+
         l1, l2 = REPLY_LABELS[plang]
         c1, c2 = st.columns(2)
-        if c1.button(l1, use_container_width=True):
+        if c1.button(l1, width="stretch"):
             st.session_state.replies.setdefault(pv, []).append("1")
             st.rerun()
-        if c2.button(l2, use_container_width=True):
+        if c2.button(l2, width="stretch"):
             st.session_state.replies.setdefault(pv, []).append("2")
             st.rerun()
         votes = st.session_state.replies.get(pv, [])
